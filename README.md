@@ -4,9 +4,10 @@
 writers.**
 
 At most one holder owns a named lease. A successor takes over after expiry or
-release, and every takeover raises a fencing token. The engine refuses any
-effect that carries an older token, so a paused holder that wakes up cannot
-write after it lost the lease.
+release, and every takeover raises a fencing token. The successor admits its
+token at the engine before it reads or writes. From then on the engine refuses
+any effect that carries an older token, so a paused holder that wakes up
+cannot write.
 
 [![CI](https://img.shields.io/github/actions/workflow/status/Sannrox/fencing-lease/ci.yml?branch=main&label=ci)](https://github.com/Sannrox/fencing-lease/actions/workflows/ci.yml)
 [![crates.io](https://img.shields.io/crates/v/fencing-lease)](https://crates.io/crates/fencing-lease)
@@ -61,7 +62,8 @@ fn main() -> Result<(), Error> {
     let mut fence = Fence::empty();
     fence.admit(a.token)?;
 
-    // A pauses past its TTL. Node B takes over with a higher token.
+    // A pauses past its TTL. Node B takes over with a higher token and admits
+    // it before it reads or writes. Until then the fence still passes A.
     let b = store.acquire(&name, &HolderId::new("node-b")?, ttl, 20_000)?;
     fence.admit(b.token)?;
 
@@ -73,6 +75,18 @@ fn main() -> Result<(), Error> {
 
 In a real engine, pass `unix_now_ms()` as the clock, renew well inside the
 TTL, and persist the highest admitted token next to the data it guards.
+
+Two duties stay with the engine:
+
+- **Admit the new token first.** The fence learns of a takeover only when the
+  successor admits its token. A write by the old holder before that passes, and
+  a successor that has already read the data would miss it.
+- **Give every process its own holder id.** An unexpired lease acquired again
+  under the same id keeps its token, so the fence cannot tell two processes
+  with one id apart.
+
+A renewal sets the expiry to `now + ttl`. A shorter TTL or a clock that runs
+behind moves it earlier, so go by the lease returned last.
 
 ## Stores
 
