@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- The README and the `Fence` docs said a paused holder cannot write after it
+  lost the lease. It can until the successor admits its token. They now say so
+  and tell the successor to admit first. No API or behavior change.
+
 ## [0.1.3]
 
 No library API change from 0.1.2. First release on crates.io; consumers

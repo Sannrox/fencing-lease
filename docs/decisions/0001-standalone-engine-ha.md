@@ -79,7 +79,8 @@ of a library version.
 - A monotonically increasing fencing token per acquisition. A renewal keeps
   the token. A takeover raises it. Tokens do not go backwards across restart.
 - `Fence` / `refuse_older` refuse an effect whose token is older than the
-  highest admitted token.
+  highest admitted token. A successor admits its token before it reads or
+  writes, since an older token passes until then.
 - Typed errors keep **fence loss**, **contention**, and **store
   unavailable** distinct.
 - Backends: in-memory (tests), local lock file (default standalone),

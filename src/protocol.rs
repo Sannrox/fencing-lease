@@ -197,7 +197,20 @@ pub fn refuse_older(presented: FencingToken, current: FencingToken) -> Result<()
     }
 }
 
-/// Highest token admitted so far. A paused holder cannot pass after takeover.
+/// Highest token admitted so far. It learns of a takeover only when the successor
+/// admits its token, so a successor does that before it reads or writes. From then
+/// on a paused holder cannot pass.
+///
+/// ```
+/// use fencing_lease::{Fence, FencingToken};
+///
+/// let (old, new) = (FencingToken::from_raw(1), FencingToken::from_raw(2));
+/// let mut fence = Fence::new(old);
+/// assert!(fence.admit(old).is_ok()); // `new` is granted, but not admitted yet
+/// fence.admit(new)?;
+/// assert!(fence.admit(old).is_err());
+/// # Ok::<(), fencing_lease::Error>(())
+/// ```
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Fence {
     highest: FencingToken,
