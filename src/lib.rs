@@ -29,6 +29,8 @@ pub use store::LeaseStore;
 
 #[cfg(test)]
 mod conformance;
+#[cfg(test)]
+mod decisions;
 
 /// Compiles and runs the README examples as doctests.
 #[cfg(doctest)]
